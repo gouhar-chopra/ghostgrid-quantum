@@ -1,0 +1,247 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private analyst account profile synced with Firebase Authentication.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "role": { "type": "string", "enum": ["analyst"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "role", "createdAt", "lastLoginAt"]
+    },
+    "DecoySession": {
+      "title": "Decoy Session",
+      "description": "An isolated simulated cybersecurity deception session.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "sessionName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Active", "Monitoring", "Contained", "Completed"] },
+        "threatScore": { "type": "number" },
+        "riskLevel": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "eventCount": { "type": "number" },
+        "simulationType": { "type": "string", "enum": ["Interactive", "Demo", "Automated"] },
+        "isDemo": { "type": "boolean" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "lastActivityAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sessionId",
+        "ownerUid",
+        "sessionName",
+        "status",
+        "threatScore",
+        "riskLevel",
+        "eventCount",
+        "simulationType",
+        "isDemo",
+        "startedAt",
+        "lastActivityAt"
+      ]
+    },
+    "SecurityEvent": {
+      "title": "Security Event",
+      "description": "A simulated security event recorded inside a decoy session.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "Command Execution",
+            "File Access",
+            "Authentication Anomaly",
+            "Unknown Command",
+            "Automated Pattern",
+            "Session Control",
+            "Threat Classification",
+            "AI Analysis"
+          ]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "severity": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "source": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Logged", "Flagged", "Analyzed"] },
+        "detectionRuleIds": { "type": "array" },
+        "scoreDelta": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "metadata": { "type": "object" }
+      },
+      "required": [
+        "eventId",
+        "ownerUid",
+        "sessionId",
+        "eventType",
+        "title",
+        "description",
+        "severity",
+        "source",
+        "status",
+        "detectionRuleIds",
+        "scoreDelta",
+        "timestamp",
+        "metadata"
+      ]
+    },
+    "ThreatReport": {
+      "title": "Threat Report",
+      "description": "Structured threat intelligence report generated via server-side Gemini analysis.",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "No Suspicious Activity Detected",
+            "Suspicious Access Behavior",
+            "Unusual File Access",
+            "Repeated Authentication Anomalies",
+            "Automated Activity Pattern",
+            "Unusual Command Sequence",
+            "Other Suspicious Activity"
+          ]
+        },
+        "threatScore": { "type": "number" },
+        "riskLevel": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "observedBehaviors": { "type": "array" },
+        "evidence": { "type": "array" },
+        "explanation": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "recommendations": { "type": "array" },
+        "modelVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "isSimulated": { "type": "boolean" }
+      },
+      "required": [
+        "reportId",
+        "ownerUid",
+        "sessionId",
+        "title",
+        "classification",
+        "threatScore",
+        "riskLevel",
+        "summary",
+        "observedBehaviors",
+        "evidence",
+        "explanation",
+        "recommendations",
+        "modelVersion",
+        "generatedAt",
+        "isSimulated"
+      ]
+    },
+    "SimulationSettings": {
+      "title": "Simulation Settings",
+      "description": "Per-user simulation and notification preferences.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "defaultSimulationMode": { "type": "string", "enum": ["Interactive", "Guided Demo", "Automated"] },
+        "autoAnalyzeHighRisk": { "type": "boolean" },
+        "recordVerboseCommands": { "type": "boolean" },
+        "notifyHighRisk": { "type": "boolean" },
+        "notifySessions": { "type": "boolean" },
+        "notifyReports": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "defaultSimulationMode",
+        "autoAnalyzeHighRisk",
+        "recordVerboseCommands",
+        "notifyHighRisk",
+        "notifySessions",
+        "notifyReports",
+        "updatedAt"
+      ]
+    },
+    "NotificationItem": {
+      "title": "Notification Item",
+      "description": "In-app alert notification for a user's simulation workspace.",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "high_risk_event",
+            "new_session",
+            "session_contained",
+            "analysis_completed",
+            "report_generated",
+            "simulation_error"
+          ]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "read": { "type": "boolean" },
+        "targetPage": {
+          "type": "string",
+          "enum": [
+            "dashboard",
+            "sessions",
+            "session-details",
+            "logs",
+            "intelligence",
+            "reports",
+            "health",
+            "settings"
+          ]
+        },
+        "targetId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "notificationId",
+        "ownerUid",
+        "type",
+        "title",
+        "description",
+        "read",
+        "targetPage",
+        "targetId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated strictly to the owning user."
+    },
+    "/decoySessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/DecoySession" },
+      "description": "Simulated decoy sessions owned by the authenticated user."
+    },
+    "/securityEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityEvent" },
+      "description": "Simulated security events linked to an owned decoy session."
+    },
+    "/threatReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ThreatReport" },
+      "description": "AI-generated threat intelligence reports tied to an owned decoy session."
+    },
+    "/simulationSettings/{uid}": {
+      "schema": { "$ref": "#/entities/SimulationSettings" },
+      "description": "Per-user simulation and notification settings."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Per-user in-app notifications."
+    }
+  }
+}

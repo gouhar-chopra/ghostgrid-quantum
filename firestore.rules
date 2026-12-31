@@ -1,0 +1,378 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidUid(uid) {
+      return uid is string && uid.size() >= 1 && uid.size() <= 128 && uid.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidRiskLevel(val) {
+      return val in ['Low', 'Medium', 'High', 'Critical'];
+    }
+
+    function isValidSessionStatus(val) {
+      return val in ['Active', 'Monitoring', 'Contained', 'Completed'];
+    }
+
+    function isStringAt(val, idx, maxLen) {
+      return val.size() <= idx || (val[idx] is string && val[idx].size() <= maxLen);
+    }
+
+    function isStringList5(val, offset, maxLen) {
+      return isStringAt(val, offset, maxLen)
+        && isStringAt(val, offset + 1, maxLen)
+        && isStringAt(val, offset + 2, maxLen)
+        && isStringAt(val, offset + 3, maxLen)
+        && isStringAt(val, offset + 4, maxLen);
+    }
+
+    function isValidStringList10(val, maxLen) {
+      return val is list && val.size() <= 10
+        && isStringList5(val, 0, maxLen)
+        && isStringList5(val, 5, maxLen);
+    }
+
+    function isValidStringList15(val, maxLen) {
+      return val is list && val.size() <= 15
+        && isStringList5(val, 0, maxLen)
+        && isStringList5(val, 5, maxLen)
+        && isStringList5(val, 10, maxLen);
+    }
+
+    function isValidStringList20(val, maxLen) {
+      return val is list && val.size() <= 20
+        && isStringList5(val, 0, maxLen)
+        && isStringList5(val, 5, maxLen)
+        && isStringList5(val, 10, maxLen)
+        && isStringList5(val, 15, maxLen);
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'lastLoginAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'lastLoginAt'])
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && isValidString(data.displayName, 1, 100)
+        && isValidString(data.email, 3, 254)
+        && isValidString(data.photoURL, 0, 512)
+        && data.role == 'analyst'
+        && data.createdAt is timestamp
+        && data.lastLoginAt is timestamp;
+    }
+
+    function isValidDecoySession(data, sessionId) {
+      return data.keys().hasAll([
+          'sessionId', 'ownerUid', 'sessionName', 'status', 'threatScore',
+          'riskLevel', 'eventCount', 'simulationType', 'isDemo', 'startedAt', 'lastActivityAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionId', 'ownerUid', 'sessionName', 'status', 'threatScore',
+          'riskLevel', 'eventCount', 'simulationType', 'isDemo', 'startedAt', 'lastActivityAt'
+        ])
+        && data.sessionId == sessionId
+        && isValidId(data.sessionId)
+        && data.ownerUid == request.auth.uid
+        && isValidUid(data.ownerUid)
+        && isValidString(data.sessionName, 1, 120)
+        && isValidSessionStatus(data.status)
+        && data.threatScore is number && data.threatScore >= 0 && data.threatScore <= 100
+        && isValidRiskLevel(data.riskLevel)
+        && data.eventCount is number && data.eventCount >= 0 && data.eventCount <= 10000
+        && data.simulationType in ['Interactive', 'Demo', 'Automated']
+        && data.isDemo is bool
+        && data.startedAt is timestamp
+        && data.lastActivityAt is timestamp;
+    }
+
+    function isValidSecurityEvent(data, eventId) {
+      return data.keys().hasAll([
+          'eventId', 'ownerUid', 'sessionId', 'eventType', 'title', 'description',
+          'severity', 'source', 'status', 'detectionRuleIds', 'scoreDelta', 'timestamp', 'metadata'
+        ])
+        && data.keys().hasOnly([
+          'eventId', 'ownerUid', 'sessionId', 'eventType', 'title', 'description',
+          'severity', 'source', 'status', 'detectionRuleIds', 'scoreDelta', 'timestamp', 'metadata'
+        ])
+        && data.eventId == eventId
+        && isValidId(data.eventId)
+        && data.ownerUid == request.auth.uid
+        && isValidUid(data.ownerUid)
+        && isValidId(data.sessionId)
+        && data.eventType in [
+          'Command Execution',
+          'File Access',
+          'Authentication Anomaly',
+          'Unknown Command',
+          'Automated Pattern',
+          'Session Control',
+          'Threat Classification',
+          'AI Analysis'
+        ]
+        && isValidString(data.title, 1, 140)
+        && isValidString(data.description, 1, 600)
+        && isValidRiskLevel(data.severity)
+        && isValidString(data.source, 1, 80)
+        && data.status in ['Logged', 'Flagged', 'Analyzed']
+        && isValidStringList10(data.detectionRuleIds, 64)
+        && data.scoreDelta is number && data.scoreDelta >= 0 && data.scoreDelta <= 100
+        && data.timestamp is timestamp
+        && data.metadata is map && data.metadata.size() <= 10;
+    }
+
+    function isValidThreatReport(data, reportId) {
+      return data.keys().hasAll([
+          'reportId', 'ownerUid', 'sessionId', 'title', 'classification',
+          'threatScore', 'riskLevel', 'summary', 'observedBehaviors', 'evidence',
+          'explanation', 'recommendations', 'modelVersion', 'generatedAt', 'isSimulated'
+        ])
+        && data.keys().hasOnly([
+          'reportId', 'ownerUid', 'sessionId', 'title', 'classification',
+          'threatScore', 'riskLevel', 'summary', 'observedBehaviors', 'evidence',
+          'explanation', 'recommendations', 'modelVersion', 'generatedAt', 'isSimulated'
+        ])
+        && data.reportId == reportId
+        && isValidId(data.reportId)
+        && data.ownerUid == request.auth.uid
+        && isValidUid(data.ownerUid)
+        && isValidId(data.sessionId)
+        && isValidString(data.title, 1, 160)
+        && data.classification in [
+          'No Suspicious Activity Detected',
+          'Suspicious Access Behavior',
+          'Unusual File Access',
+          'Repeated Authentication Anomalies',
+          'Automated Activity Pattern',
+          'Unusual Command Sequence',
+          'Other Suspicious Activity'
+        ]
+        && data.threatScore is number && data.threatScore >= 0 && data.threatScore <= 100
+        && isValidRiskLevel(data.riskLevel)
+        && isValidString(data.summary, 1, 1200)
+        && isValidStringList15(data.observedBehaviors, 240)
+        && isValidStringList20(data.evidence, 280)
+        && isValidString(data.explanation, 1, 2000)
+        && isValidStringList15(data.recommendations, 260)
+        && isValidString(data.modelVersion, 1, 64)
+        && data.generatedAt is timestamp
+        && data.isSimulated is bool;
+    }
+
+    function isValidSimulationSettings(data, uid) {
+      return data.keys().hasAll([
+          'ownerUid', 'defaultSimulationMode', 'autoAnalyzeHighRisk',
+          'recordVerboseCommands', 'notifyHighRisk', 'notifySessions', 'notifyReports', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'defaultSimulationMode', 'autoAnalyzeHighRisk',
+          'recordVerboseCommands', 'notifyHighRisk', 'notifySessions', 'notifyReports', 'updatedAt'
+        ])
+        && data.ownerUid == uid
+        && data.ownerUid == request.auth.uid
+        && data.defaultSimulationMode in ['Interactive', 'Guided Demo', 'Automated']
+        && data.autoAnalyzeHighRisk is bool
+        && data.recordVerboseCommands is bool
+        && data.notifyHighRisk is bool
+        && data.notifySessions is bool
+        && data.notifyReports is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data, notificationId) {
+      return data.keys().hasAll([
+          'notificationId', 'ownerUid', 'type', 'title', 'description',
+          'read', 'targetPage', 'targetId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'notificationId', 'ownerUid', 'type', 'title', 'description',
+          'read', 'targetPage', 'targetId', 'createdAt'
+        ])
+        && data.notificationId == notificationId
+        && isValidId(data.notificationId)
+        && data.ownerUid == request.auth.uid
+        && isValidUid(data.ownerUid)
+        && data.type in [
+          'high_risk_event',
+          'new_session',
+          'session_contained',
+          'analysis_completed',
+          'report_generated',
+          'simulation_error'
+        ]
+        && isValidString(data.title, 1, 140)
+        && isValidString(data.description, 1, 400)
+        && data.read is bool
+        && data.targetPage in [
+          'dashboard',
+          'sessions',
+          'session-details',
+          'logs',
+          'intelligence',
+          'reports',
+          'health',
+          'settings'
+        ]
+        && isValidString(data.targetId, 0, 64)
+        && data.createdAt is timestamp;
+    }
+
+    // Users collection (strict PII isolation)
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidUid(uid) && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidUid(uid)
+        && request.auth.uid == uid
+        && isValidUserProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().lastLoginAt == request.time;
+      allow update: if isSignedIn()
+        && isValidUid(uid)
+        && request.auth.uid == uid
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastLoginAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'lastLoginAt']);
+      allow delete: if false;
+    }
+
+    // Decoy Sessions collection
+    match /decoySessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(sessionId)
+        && isValidDecoySession(incoming(), sessionId)
+        && incoming().startedAt == request.time
+        && incoming().lastActivityAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(sessionId)
+        && isValidDecoySession(incoming(), sessionId)
+        && existing().ownerUid == request.auth.uid
+        && existing().status != 'Completed'
+        && (existing().status != 'Contained' || incoming().status in ['Contained', 'Completed'])
+        && incoming().eventCount >= existing().eventCount
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().sessionId == existing().sessionId
+        && incoming().startedAt == existing().startedAt
+        && incoming().lastActivityAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'sessionName', 'status', 'threatScore', 'riskLevel', 'eventCount', 'lastActivityAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(sessionId) && existing().ownerUid == request.auth.uid;
+    }
+
+    // Security Events collection (atomic parent ownership check via getAfter)
+    match /securityEvents/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(eventId)
+        && isValidSecurityEvent(incoming(), eventId)
+        && incoming().timestamp == request.time
+        && (
+          (exists(/databases/$(database)/documents/decoySessions/$(incoming().sessionId))
+            && get(/databases/$(database)/documents/decoySessions/$(incoming().sessionId)).data.ownerUid == request.auth.uid
+            && (get(/databases/$(database)/documents/decoySessions/$(incoming().sessionId)).data.status != 'Completed'
+              || incoming().eventType == 'AI Analysis'))
+          || (existsAfter(/databases/$(database)/documents/decoySessions/$(incoming().sessionId))
+            && getAfter(/databases/$(database)/documents/decoySessions/$(incoming().sessionId)).data.ownerUid == request.auth.uid
+            && (getAfter(/databases/$(database)/documents/decoySessions/$(incoming().sessionId)).data.status != 'Completed'
+              || incoming().eventType == 'AI Analysis'))
+        );
+      allow update: if isSignedIn()
+        && isValidId(eventId)
+        && isValidSecurityEvent(incoming(), eventId)
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().eventId == existing().eventId
+        && incoming().sessionId == existing().sessionId
+        && incoming().timestamp == existing().timestamp
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isSignedIn() && isValidId(eventId) && existing().ownerUid == request.auth.uid;
+    }
+
+    // Threat Reports collection (linked to owned decoySession)
+    match /threatReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidThreatReport(incoming(), reportId)
+        && incoming().generatedAt == request.time
+        && exists(/databases/$(database)/documents/decoySessions/$(incoming().sessionId))
+        && get(/databases/$(database)/documents/decoySessions/$(incoming().sessionId)).data.ownerUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(reportId) && existing().ownerUid == request.auth.uid;
+    }
+
+    // Simulation Settings collection
+    match /simulationSettings/{uid} {
+      allow get: if isSignedIn() && isValidUid(uid) && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidUid(uid)
+        && request.auth.uid == uid
+        && isValidSimulationSettings(incoming(), uid)
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidUid(uid)
+        && request.auth.uid == uid
+        && isValidSimulationSettings(incoming(), uid)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'defaultSimulationMode', 'autoAnalyzeHighRisk', 'recordVerboseCommands',
+          'notifyHighRisk', 'notifySessions', 'notifyReports', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Notifications collection
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(notificationId)
+        && isValidNotification(incoming(), notificationId)
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(notificationId)
+        && isValidNotification(incoming(), notificationId)
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().notificationId == existing().notificationId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isSignedIn() && isValidId(notificationId) && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

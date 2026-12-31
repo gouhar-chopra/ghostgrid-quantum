@@ -1,0 +1,6 @@
+{
+  "name": "GHOSTGRID — The Rogue-AI Decoy Room",
+  "description": "Catch the signal. Enter the grid. Reveal the threat. An AI-powered cybersecurity deception and threat monitoring simulation platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-grid-bg: #0B0F16;
+  --color-grid-secondary: #101722;
+  --color-grid-card: #151E2B;
+  --color-grid-elevated: #1B2635;
+  --color-grid-border: #263345;
+  --color-grid-text: #E7EDF5;
+  --color-grid-text-secondary: #8996A8;
+  --color-grid-text-muted: #657386;
+  --color-grid-green: #20C997;
+  --color-grid-blue: #3B82F6;
+  --color-grid-amber: #F5A623;
+  --color-grid-red: #EF6464;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #0B0F16;
+    color: #E7EDF5;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+
+  * {
+    border-color: #263345;
+  }
+
+  /* Subtle dark SOC scrollbars */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0B0F16;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #263345;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #354761;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes terminal-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.terminal-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 15px;
+  background-color: #20C997;
+  vertical-align: middle;
+  animation: terminal-blink 1.05s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-cursor {
+    animation: none;
+    opacity: 1;
+  }
+}
